@@ -1,0 +1,51 @@
+
+# Configurações do Pipeline ETL
+
+general:
+  project_name: "Pipeline ETL para Big Data"
+  environment: "${ENV:-development}"
+
+extraction:
+  api:
+    url: "${API_URL:-https://api.exchangerate-api.com/v4/latest/USD}"
+  csv:
+    # Caminho relativo ao container ou volume montado
+    path: "${CSV_PATH:-/opt/airflow/data/input/sample.csv}"
+    delimiter: ","
+  sql:
+    connection_string: "${DB_CONNECTION_STRING}"
+    query: "SELECT * FROM sales;"
+
+transformation:
+  pyspark:
+    app_name: "ETL_Transformation"
+    driver_memory: "2g"
+    executor_memory: "2g"
+  cleaning:
+    duplicates_subset: ["id"]
+    missing_values_strategy: "drop"
+  validation:
+    expected_schema:
+      id: "integer"
+      product: "string"
+      price: "double"
+
+loading:
+  bigquery:
+    project_id: "${GCP_PROJECT_ID}"
+    dataset_id: "${BQ_DATASET}"
+    table_id: "${BQ_TABLE}"
+    mode: "append"
+    temp_gcs_bucket: "${GCS_TEMP_BUCKET}"
+  incremental:
+    merge_keys: ["id"]
+
+notifications:
+  slack:
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+  email:
+    smtp_host: "${SMTP_HOST}"
+    smtp_port: 587
+    smtp_user: "${SMTP_USER}"
+    smtp_password: "${SMTP_PASSWORD}"
+    to_email: "${ALERT_EMAIL}"

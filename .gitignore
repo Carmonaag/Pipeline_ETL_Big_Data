@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+logs/
+*.log
+.env
+gcp-credentials.json
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Ignore virtual environments
+venv/
+.venv/
+
+# Ignore temporary files
+/tmp/
+
+# Ignore output files, but not the sample data
+*.parquet
+*.csv
+*.json
+!data/input/sample.csv
+
+# Dev tools cache
+.mypy_cache/
+.tox/
+.ipynb_checkpoints/
