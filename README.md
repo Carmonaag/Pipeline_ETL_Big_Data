@@ -170,3 +170,6 @@ MIT License
 - LinkedIn: [andré-garcia-carmona](https://www.linkedin.com/in/andré-garcia-carmona-5bbb581b5/)
 - GitHub: [@Carmonaag](https://github.com/Carmonaag)
 - Email: andregcarmona@outlook.com
+
+---
+**Autor:** André Garcia Carmona — Engenheiro de Dados Cloud / Backend Python Sênior · [LinkedIn](https://www.linkedin.com/in/andre-garcia-carmona/) · [Portfólio](https://github.com/Carmonaag/Portfolio)
