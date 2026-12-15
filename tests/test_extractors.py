@@ -7,15 +7,20 @@ from scripts.extractors.api_extractor import extract_from_api
 from scripts.extractors.csv_extractor import extract_from_csv
 from scripts.extractors.sql_extractor import extract_from_sql
 
+
 @pytest.fixture
 def mock_requests_get():
     with patch('requests.get') as mock_get:
         yield mock_get
 
+
 @pytest.fixture
 def mock_create_engine():
-    with patch('sqlalchemy.create_engine') as mock_create_engine:
-        yield mock_create_engine
+    # Patch where create_engine is used: sql_extractor imports it by name,
+    # so patching 'sqlalchemy.create_engine' would not take effect.
+    with patch('scripts.extractors.sql_extractor.create_engine') as mock_engine:
+        yield mock_engine
+
 
 def test_extract_from_api_success(mock_requests_get, tmp_path):
     mock_response = MagicMock()
@@ -29,7 +34,9 @@ def test_extract_from_api_success(mock_requests_get, tmp_path):
     assert output_path.exists()
     with open(output_path, 'r') as f:
         data = json.load(f)
-    assert data['rates']['BRL'] == 5.25
+    # extract_from_api saves the collected pages as a list.
+    assert data[0]['rates']['BRL'] == 5.25
+
 
 def test_extract_from_csv_success(tmp_path):
     input_csv = tmp_path / "input.csv"
@@ -43,12 +50,13 @@ def test_extract_from_csv_success(tmp_path):
     df_read = pd.read_csv(output_csv)
     pd.testing.assert_frame_equal(df, df_read)
 
+
 def test_extract_from_sql_success(mock_create_engine, tmp_path):
     mock_connection = MagicMock()
     mock_create_engine.return_value.connect.return_value.__enter__.return_value = mock_connection
-    
+
     df = pd.DataFrame({'col1': [1, 2], 'col2': [3, 4]})
-    # Mock a função pd.read_sql para não depender de uma conexão de banco de dados real
+    # Mock a funcao pd.read_sql para nao depender de uma conexao de banco de dados real
     with patch('pandas.read_sql', return_value=df):
         output_path = tmp_path / "sql_data.csv"
         extract_from_sql("postgresql://user:pass@host/db", "SELECT * FROM table", str(output_path))
