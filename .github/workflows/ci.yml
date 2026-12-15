@@ -28,6 +28,7 @@ jobs:
       - name: Lint (syntax / undefined names)
         run: flake8 --select=E9,F63,F7,F82 scripts tests
       # test_transformers.py and test_loaders.py need PySpark/Java, so they
-      # are not run in this lightweight job.
+      # are not run in this lightweight job. python -m puts the repo root
+      # on sys.path so `scripts.extractors...` imports resolve.
       - name: Run tests (no Spark/Airflow needed)
-        run: pytest -q tests/test_extractors.py
+        run: python -m pytest -q tests/test_extractors.py
