@@ -1,62 +1,23 @@
+import logging
+import os
 from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.utils.task_group import TaskGroup
-import logging
-import yaml
 from scripts.extractors.api_extractor import extract_from_api
 from scripts.extractors.csv_extractor import extract_from_csv
-from scripts.transformers.pyspark_transformer import transform_with_pyspark
 from scripts.loaders.bigquery_loader import load_to_bigquery
+from scripts.transformers.pyspark_transformer import transform_with_pyspark
+from scripts.utils.config_loader import load_pipeline_config
 from scripts.utils.notifications import send_slack_notification
 
 # Configuração de logging
 logger = logging.getLogger(__name__)
 
 # Carregar configuração do pipeline
-import os
-import yaml
-import re
-
-def load_config(path):
-    """Carrega YAML e expande variáveis de ambiente no formato ${VAR} ou ${VAR:-default}."""
-    path_matcher = re.compile(r'\$\{([^}^{]+)\}')
-    
-    def path_constructor(loader, node):
-        value = node.value
-        match = path_matcher.match(value)
-        if not match:
-            return value
-        
-        env_var = match.group(1)
-        if ':-' in env_var:
-            key, default = env_var.split(':-', 1)
-            return os.environ.get(key, default)
-        return os.environ.get(env_var, '')
-
-    yaml.add_implicit_resolver('!path', path_matcher, None, yaml.SafeLoader)
-    yaml.add_constructor('!path', path_constructor, yaml.SafeLoader)
-
-    with open(path, 'r') as f:
-        # Simples substituição de string antes do parse para evitar complexidade com Loaders customizados
-        content = f.read()
-        
-    # Substituição manual simples para garantir funcionamento sem depender de Loaders complexos
-    for match in path_matcher.finditer(content):
-        full_match = match.group(0)
-        inner = match.group(1)
-        if ':-' in inner:
-            key, default = inner.split(':-', 1)
-            val = os.environ.get(key, default)
-        else:
-            val = os.environ.get(inner, '')
-        content = content.replace(full_match, val)
-        
-    return yaml.safe_load(content)
-
-# Carregar configuração do pipeline
 config_path = os.path.join(os.path.dirname(__file__), 'config', 'pipeline_config.yaml')
-config = load_config(config_path)
+config = load_pipeline_config(config_path)
 
 # Argumentos padrão
 default_args = {
@@ -100,8 +61,12 @@ def transform_task(**context):
 
     df_json = spark.read.json(raw_data_path)
     df_csv = spark.read.csv(csv_data_path, header=True, inferSchema=True)
-    
-    # Simplesmente une os dois dataframes. A lógica de transformação real pode ser mais complexa
+    logger.info(
+        "Registros extraídos para transformação: json=%s, csv=%s",
+        df_json.count(),
+        df_csv.count(),
+    )
+
     df_transformed = transform_with_pyspark(df_csv)
 
     output_path = f"/tmp/transformed_data_{context['ds']}.parquet"
@@ -115,7 +80,14 @@ def load_task(**context):
 
     spark = SparkSession.builder.appName("ETL_Load").getOrCreate()
     
-    transformed_path = context['task_instance'].xcom_pull(task_ids='transform_task', key='transformed_data_path')
+    transformed_path = context['task_instance'].xcom_pull(
+        task_ids='transform_group.transform_task',
+        key='transformed_data_path',
+    )
+    if not transformed_path:
+        raise ValueError(
+            "XCom 'transformed_data_path' ausente para task_ids='transform_group.transform_task'."
+        )
     df = spark.read.parquet(transformed_path)
     
     bq_config = config['loading']['bigquery']

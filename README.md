@@ -34,8 +34,8 @@ Pipeline de dados automatizado usando Apache Airflow, PySpark e BigQuery para pr
 
 1.  **Clone o repositório:**
     ```bash
-    git clone https://github.com/Carmonaag/etl-bigdata-pipeline.git
-    cd etl-bigdata-pipeline
+    git clone https://github.com/Carmonaag/Pipeline_ETL_Big_Data.git
+    cd Pipeline_ETL_Big_Data
     ```
 
 2.  **Configure o ambiente:**
