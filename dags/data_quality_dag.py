@@ -1,17 +1,19 @@
+import logging
+import os
 from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-import logging
-import yaml
 from pyspark.sql import SparkSession
 from scripts.transformers.data_validator import check_null_values, check_data_types
+from scripts.utils.config_loader import load_pipeline_config
 from scripts.utils.notifications import send_slack_notification
 
 logger = logging.getLogger(__name__)
 
-# Carregar configuração do pipeline
-with open('/home/imortus/projetos github/Pipeline ETL para Big Data/dags/config/pipeline_config.yaml', 'r') as f:
-    config = yaml.safe_load(f)
+# Carregar configuração do pipeline relativa ao diretório do DAG
+config_path = os.path.join(os.path.dirname(__file__), 'config', 'pipeline_config.yaml')
+config = load_pipeline_config(config_path)
 
 default_args = {
     'owner': 'data-quality-team',
